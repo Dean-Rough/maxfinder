@@ -1,25 +1,74 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
 from typing import List, Optional
 from datetime import datetime, timedelta
+from pydantic import BaseModel, validator, Field
 import logging
+import re
 
-from services.deal_service import DealService
+from backend.services.deal_service import DealService
 
 router = APIRouter()
 deal_service = DealService()
 logger = logging.getLogger(__name__)
 
+class DealFilters(BaseModel):
+    min_discount: int = Field(default=30, ge=0, le=90, description="Minimum discount percentage")
+    max_discount: int = Field(default=90, ge=0, le=90, description="Maximum discount percentage")
+    size_uk: Optional[str] = Field(default=None, pattern=r'^(\d+(\.\d)?|UK\s?\d+(\.\d)?)$', description="UK shoe size")
+    retailer: Optional[str] = Field(default=None, max_length=100, description="Retailer name")
+    in_stock: bool = Field(default=True, description="Only show in-stock items")
+    limit: int = Field(default=50, ge=1, le=100, description="Number of results to return")
+    offset: int = Field(default=0, ge=0, description="Number of results to skip")
+    
+    @validator('max_discount')
+    def validate_max_discount(cls, v, values):
+        if 'min_discount' in values and v < values['min_discount']:
+            raise ValueError('max_discount must be greater than or equal to min_discount')
+        return v
+    
+    @validator('retailer')
+    def validate_retailer(cls, v):
+        if v and not re.match(r'^[a-zA-Z0-9\s\-\?\&\.]+$', v):
+            raise ValueError('Retailer name contains invalid characters')
+        return v
+
+def validate_deal_id(deal_id: int = Field(..., ge=1, description="Deal ID")):
+    """Validate deal ID parameter"""
+    return deal_id
+
 @router.get("/")
 async def get_deals(
-    min_discount: int = Query(30, ge=10, le=90),
-    size_uk: Optional[str] = Query(None),
-    retailer: Optional[str] = Query(None),
-    in_stock: bool = Query(True),
-    limit: int = Query(50, le=100),
-    offset: int = Query(0)
+    min_discount: int = Query(30, ge=0, le=90, description="Minimum discount percentage"),
+    max_discount: int = Query(90, ge=0, le=90, description="Maximum discount percentage"),
+    size_uk: Optional[str] = Query(None, max_length=10, description="UK shoe size"),
+    retailer: Optional[str] = Query(None, max_length=100, description="Retailer name"),
+    in_stock: bool = Query(True, description="Only show in-stock items"),
+    limit: int = Query(50, ge=1, le=100, description="Number of results to return"),
+    offset: int = Query(0, ge=0, description="Number of results to skip")
 ):
-    """Get filtered Air Max 1 deals"""
-    logger.info(f"Getting deals with filters: min_discount={min_discount}, retailer={retailer}")
+    """Get filtered Air Max 1 deals with comprehensive validation"""
+    logger.info(f"Getting deals with filters: min_discount={min_discount}, max_discount={max_discount}, retailer={retailer}")
+    
+    # Validate max_discount >= min_discount
+    if max_discount < min_discount:
+        raise HTTPException(
+            status_code=400, 
+            detail="max_discount must be greater than or equal to min_discount"
+        )
+    
+    # Validate retailer name if provided
+    if retailer and not re.match(r'^[a-zA-Z0-9\s\-\?\&\.]+$', retailer):
+        raise HTTPException(
+            status_code=400,
+            detail="Retailer name contains invalid characters"
+        )
+    
+    # Validate size_uk format if provided
+    if size_uk and not re.match(r'^(\d+(\.\d)?|UK\s?\d+(\.\d)?)$', size_uk):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid UK shoe size format. Use format like '8', '8.5', 'UK 8', or 'UK8'"
+        )
     
     try:
         if retailer:
@@ -27,8 +76,11 @@ async def get_deals(
         else:
             deals = await deal_service.get_all_deals(skip=offset, limit=limit)
         
-        # Apply additional filtering for minimum discount
-        filtered_deals = [deal for deal in deals if deal["discount_percentage"] >= min_discount]
+        # Apply additional filtering for discount range
+        filtered_deals = [
+            deal for deal in deals 
+            if min_discount <= deal["discount_percentage"] <= max_discount
+        ]
         
         return {
             "deals": [
@@ -43,7 +95,7 @@ async def get_deals(
                     "productUrl": deal["url"],
                     "size": deal["size_availability"][0] if deal["size_availability"] else "N/A",
                     "inStock": True,
-                    "savingsAmount": deal["original_price"] - deal["price"],
+                    "savingsAmount": round(deal["original_price"] - deal["price"], 2),
                     "dealStart": deal["created_at"],
                     "retailerDomain": deal["retailer"].lower().replace(" ", "").replace("?", "") + ".co.uk"
                 }
@@ -52,18 +104,23 @@ async def get_deals(
             "total": len(filtered_deals),
             "filters": {
                 "min_discount": min_discount,
+                "max_discount": max_discount,
                 "size_uk": size_uk,
                 "retailer": retailer,
-                "in_stock": in_stock
+                "in_stock": in_stock,
+                "limit": limit,
+                "offset": offset
             }
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error fetching deals: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to fetch deals")
 
 @router.get("/{deal_id}")
-async def get_deal(deal_id: int):
-    """Get specific deal details"""
+async def get_deal(deal_id: int = Depends(validate_deal_id)):
+    """Get specific deal details with validation"""
     logger.info(f"Getting deal with ID: {deal_id}")
     
     try:
@@ -81,7 +138,7 @@ async def get_deal(deal_id: int):
             "imageUrl": deal["image_url"],
             "productUrl": deal["url"],
             "size": deal["size_availability"][0] if deal["size_availability"] else "N/A",
-            "savingsAmount": deal["original_price"] - deal["price"],
+            "savingsAmount": round(deal["original_price"] - deal["price"], 2),
             "dealStart": deal["created_at"],
             "dealEnd": None,
             "isActive": True

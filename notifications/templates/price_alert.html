@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Alert - Air Max 1</title>
+    <link rel="stylesheet" href="https://use.typekit.net/iqm1bnv.css">
+    <style>
+        body {
+            font-family: 'nike-futura-nd', 'Futura', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #111;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #DC143C, #FF6900);
+            color: #ffffff;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .alert-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .content {
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .deal-image {
+            width: 100%;
+            max-width: 300px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .deal-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #111;
+        }
+        .price-container {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .discount-highlight {
+            font-size: 36px;
+            font-weight: bold;
+            color: #DC143C;
+            margin-bottom: 10px;
+        }
+        .price-details {
+            font-size: 14px;
+            color: #7E7E7E;
+        }
+        .savings {
+            font-size: 16px;
+            color: #DC143C;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .deal-button {
+            background-color: #111;
+            color: #ffffff;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-block;
+            letter-spacing: 1px;
+            margin: 20px 0;
+        }
+        .urgency {
+            background-color: #FFF3CD;
+            border: 1px solid #FFEAA7;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #856404;
+        }
+        .footer {
+            background-color: #f0f0f0;
+            padding: 15px;
+            text-align: center;
+            font-size: 12px;
+            color: #7E7E7E;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="alert-icon">🚨</div>
+            <h1>PRICE ALERT</h1>
+        </div>
+        
+        <!-- Content -->
+        <div class="content">
+            {% if deal.image_url %}
+            <img src="{{ deal.image_url }}" alt="{{ deal.title }}" class="deal-image">
+            {% endif %}
+            
+            <div class="deal-title">{{ deal.title }}</div>
+            
+            <div class="price-container">
+                <div class="discount-highlight">{{ discount_percentage }}% OFF</div>
+                <div class="price-details">
+                    Now £{{ "%.2f"|format(deal.current_price) }} 
+                    <span style="text-decoration: line-through;">£{{ "%.2f"|format(deal.original_price) }}</span>
+                </div>
+                <div class="savings">You save £{{ "%.2f"|format(savings) }}!</div>
+            </div>
+            
+            <div class="urgency">
+                ⚡ Limited time offer - Stock levels may be limited!
+            </div>
+            
+            <a href="{{ deal.product_url }}" class="deal-button" target="_blank">
+                BUY NOW
+            </a>
+            
+            <p style="font-size: 14px; color: #7E7E7E;">
+                Available at {{ deal.retailer }}<br>
+                Alert triggered: {{ date }}
+            </p>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p style="margin: 0;">
+                This alert was triggered by your watchlist preferences.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

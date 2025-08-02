@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to Air Max 1 Finder</title>
+    <link rel="stylesheet" href="https://use.typekit.net/iqm1bnv.css">
+    <style>
+        body {
+            font-family: 'nike-futura-nd', 'Futura', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #111;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #111, #FF6900);
+            color: #ffffff;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        .welcome-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .content {
+            padding: 30px 20px;
+        }
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+        .feature-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+        }
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        .feature-icon {
+            font-size: 20px;
+            margin-right: 15px;
+            width: 30px;
+        }
+        .cta-button {
+            background-color: #FF6900;
+            color: #ffffff;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-block;
+            letter-spacing: 1px;
+            margin: 20px 0;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .footer {
+            background-color: #f0f0f0;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #7E7E7E;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="welcome-icon">👟</div>
+            <h1>Welcome to Air Max 1 Finder</h1>
+        </div>
+        
+        <!-- Content -->
+        <div class="content">
+            <h2 style="color: #111; margin-bottom: 15px;">Hey {{ user_name }}! 👋</h2>
+            
+            <p style="color: #7E7E7E; line-height: 1.6;">
+                Thanks for joining Air Max 1 Finder! We're excited to help you discover amazing deals 
+                on Air Max 1 sneakers from the best UK retailers.
+            </p>
+            
+            <h3 style="color: #111; margin: 25px 0 15px 0;">What you'll get:</h3>
+            
+            <ul class="feature-list">
+                <li>
+                    <span class="feature-icon">🔍</span>
+                    <span>Daily scans of 50+ UK retailers</span>
+                </li>
+                <li>
+                    <span class="feature-icon">💰</span>
+                    <span>Deals with minimum 30% discount</span>
+                </li>
+                <li>
+                    <span class="feature-icon">📧</span>
+                    <span>Daily email notifications</span>
+                </li>
+                <li>
+                    <span class="feature-icon">📏</span>
+                    <span>Filtered for your size (UK 8-9)</span>
+                </li>
+                <li>
+                    <span class="feature-icon">⚡</span>
+                    <span>Instant price alerts</span>
+                </li>
+            </ul>
+            
+            <a href="https://airmax1finder.com/dashboard" class="cta-button">
+                EXPLORE DEALS NOW
+            </a>
+            
+            <p style="color: #7E7E7E; font-size: 14px; line-height: 1.6; margin-top: 25px;">
+                <strong>Pro tip:</strong> Set up your preferences in your dashboard to get the most 
+                relevant deals delivered to your inbox every day!
+            </p>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p style="margin: 0 0 10px 0;">
+                Questions? Just reply to this email - we're here to help!
+            </p>
+            <p style="margin: 0;">
+                <a href="https://airmax1finder.com/settings" style="color: #FF6900;">Update Preferences</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

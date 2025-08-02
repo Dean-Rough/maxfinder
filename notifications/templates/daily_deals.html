@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Air Max 1 Deals</title>
+    <link rel="stylesheet" href="https://use.typekit.net/iqm1bnv.css">
+    <style>
+        body {
+            font-family: 'nike-futura-nd', 'Futura', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #111;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header {
+            background-color: #111;
+            color: #ffffff;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .subheader {
+            background-color: #FF6900;
+            color: #ffffff;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .content {
+            padding: 20px;
+        }
+        .deal-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            background-color: #ffffff;
+        }
+        .deal-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .deal-info {
+            padding: 15px;
+        }
+        .deal-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #111;
+        }
+        .deal-retailer {
+            font-size: 14px;
+            color: #7E7E7E;
+            margin-bottom: 10px;
+        }
+        .deal-prices {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .current-price {
+            font-size: 20px;
+            font-weight: bold;
+            color: #DC143C;
+            margin-right: 10px;
+        }
+        .original-price {
+            font-size: 16px;
+            color: #7E7E7E;
+            text-decoration: line-through;
+            margin-right: 10px;
+        }
+        .discount-badge {
+            background-color: #DC143C;
+            color: #ffffff;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .deal-button {
+            background-color: #111;
+            color: #ffffff;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-block;
+            letter-spacing: 0.5px;
+        }
+        .deal-button:hover {
+            background-color: #333;
+        }
+        .footer {
+            background-color: #f0f0f0;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #7E7E7E;
+        }
+        .footer a {
+            color: #FF6900;
+            text-decoration: none;
+        }
+        .summary {
+            background-color: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>AIR MAX 1 FINDER</h1>
+        </div>
+        
+        <!-- Subheader -->
+        <div class="subheader">
+            🔥 {{ total_deals }} New Deals Found - {{ date }}
+        </div>
+        
+        <!-- Content -->
+        <div class="content">
+            <div class="summary">
+                <h2 style="margin: 0 0 10px 0; color: #111;">Your Daily Deal Summary</h2>
+                <p style="margin: 0; color: #7E7E7E;">
+                    We found {{ total_deals }} Air Max 1 deals matching your preferences with 30%+ discounts!
+                </p>
+            </div>
+            
+            {% for deal in deals %}
+            <div class="deal-card">
+                {% if deal.image_url %}
+                <img src="{{ deal.image_url }}" alt="{{ deal.title }}" class="deal-image">
+                {% endif %}
+                
+                <div class="deal-info">
+                    <div class="deal-title">{{ deal.title }}</div>
+                    <div class="deal-retailer">{{ deal.retailer }}</div>
+                    
+                    <div class="deal-prices">
+                        <span class="current-price">£{{ "%.2f"|format(deal.current_price) }}</span>
+                        {% if deal.original_price > deal.current_price %}
+                        <span class="original-price">£{{ "%.2f"|format(deal.original_price) }}</span>
+                        <span class="discount-badge">-{{ deal.discount_percentage }}%</span>
+                        {% endif %}
+                    </div>
+                    
+                    {% if deal.sizes_available %}
+                    <p style="font-size: 14px; color: #7E7E7E; margin-bottom: 15px;">
+                        Available sizes: {{ deal.sizes_available|join(', ') }}
+                    </p>
+                    {% endif %}
+                    
+                    <a href="{{ deal.product_url }}" class="deal-button" target="_blank">
+                        VIEW DEAL
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p style="margin: 0 0 10px 0;">
+                You're receiving this because you signed up for Air Max 1 deal alerts.
+            </p>
+            <p style="margin: 0;">
+                <a href="{{ unsubscribe_link }}">Unsubscribe</a> | 
+                <a href="https://airmax1finder.com/settings">Update Preferences</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

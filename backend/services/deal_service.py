@@ -1,22 +1,41 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import logging
+import subprocess
+import json
 
 logger = logging.getLogger(__name__)
 
 class DealService:
     """
     Service class for managing Air Max 1 deals.
-    Handles business logic for deal operations.
+    Handles business logic for deal operations with real database queries.
     """
     
     def __init__(self):
-        self.deals_cache = []
-        logger.info("DealService initialized")
+        self.container_name = "maxfinder-postgres-1"
+        logger.info("DealService initialized with database connection")
+    
+    def _execute_query(self, query: str) -> List[Dict[str, Any]]:
+        """Execute SQL query in the database container and return results"""
+        try:
+            cmd = [
+                "docker", "exec", "-e", "PGUSER=airmax1user", 
+                self.container_name, "psql", "-d", "airmax1finder", 
+                "-c", query, "-t", "-A", "-F", "|"
+            ]
+            
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            lines = [line.strip() for line in result.stdout.strip().split('\n') if line.strip()]
+            
+            return lines
+        except subprocess.CalledProcessError as e:
+            logger.error(f"Database query failed: {e}")
+            return []
     
     async def get_all_deals(self, skip: int = 0, limit: int = 100) -> List[Dict[str, Any]]:
         """
-        Retrieve all deals with pagination.
+        Retrieve all deals with pagination from real database.
         
         Args:
             skip: Number of deals to skip
@@ -25,46 +44,62 @@ class DealService:
         Returns:
             List of deal dictionaries
         """
-        logger.info(f"Fetching deals with skip={skip}, limit={limit}")
+        logger.info(f"Fetching deals from database with skip={skip}, limit={limit}")
         
-        # For now, return mock data until database integration is complete
-        mock_deals = [
-            {
-                "id": 1,
-                "title": "Air Max 1 '87 White/University Red",
-                "price": 89.99,
-                "original_price": 109.99,
-                "retailer": "JD Sports",
-                "url": "https://www.jdsports.co.uk/product/white-nike-air-max-1-87/16244842/",
-                "image_url": "https://example.com/airmax1.jpg",
-                "size_availability": ["UK 8", "UK 9", "UK 10"],
-                "discount_percentage": 18,
-                "created_at": datetime.now().isoformat()
-            },
-            {
-                "id": 2,
-                "title": "Air Max 1 Premium Black/Gum",
-                "price": 94.99,
-                "original_price": 119.99,
-                "retailer": "Size?",
-                "url": "https://www.size.co.uk/product/black-nike-air-max-1-premium/16244843/",
-                "image_url": "https://example.com/airmax1_2.jpg",
-                "size_availability": ["UK 7", "UK 8", "UK 9"],
-                "discount_percentage": 21,
-                "created_at": datetime.now().isoformat()
-            }
-        ]
+        query = f"""
+        SELECT 
+            d.id,
+            p.title,
+            d.deal_price as price,
+            d.original_price,
+            r.name as retailer,
+            p.product_url as url,
+            p.image_url,
+            d.size_uk,
+            d.discount_percentage,
+            d.created_at
+        FROM deals d
+        JOIN products p ON d.product_id = p.id
+        JOIN retailers r ON p.retailer_id = r.id
+        WHERE d.is_active = true
+        ORDER BY d.discount_percentage DESC
+        LIMIT {limit} OFFSET {skip};
+        """
         
-        # Apply pagination
-        end_index = skip + limit
-        paginated_deals = mock_deals[skip:end_index]
-        
-        logger.info(f"Returned {len(paginated_deals)} deals")
-        return paginated_deals
+        try:
+            rows = self._execute_query(query)
+            deals = []
+            
+            for row in rows:
+                if not row:
+                    continue
+                    
+                parts = row.split('|')
+                if len(parts) >= 10:
+                    deal = {
+                        "id": int(parts[0]),
+                        "title": parts[1],
+                        "price": float(parts[2]),
+                        "original_price": float(parts[3]),
+                        "retailer": parts[4],
+                        "url": parts[5],
+                        "image_url": parts[6],
+                        "size_availability": [f"UK {parts[7]}"],
+                        "discount_percentage": float(parts[8]),
+                        "created_at": parts[9]
+                    }
+                    deals.append(deal)
+            
+            logger.info(f"Returned {len(deals)} deals from database")
+            return deals
+            
+        except Exception as e:
+            logger.error(f"Error fetching deals: {e}")
+            return []
     
     async def get_deal_by_id(self, deal_id: int) -> Optional[Dict[str, Any]]:
         """
-        Retrieve a specific deal by ID.
+        Retrieve a specific deal by ID from database.
         
         Args:
             deal_id: The deal ID to search for
@@ -74,27 +109,54 @@ class DealService:
         """
         logger.info(f"Fetching deal with ID: {deal_id}")
         
-        # Mock implementation - replace with database query
-        if deal_id == 1:
-            return {
-                "id": 1,
-                "title": "Air Max 1 '87 White/University Red",
-                "price": 89.99,
-                "original_price": 109.99,
-                "retailer": "JD Sports",
-                "url": "https://www.jdsports.co.uk/product/white-nike-air-max-1-87/16244842/",
-                "image_url": "https://example.com/airmax1.jpg",
-                "size_availability": ["UK 8", "UK 9", "UK 10"],
-                "discount_percentage": 18,
-                "created_at": datetime.now().isoformat()
-            }
+        query = f"""
+        SELECT 
+            d.id,
+            p.title,
+            d.deal_price as price,
+            d.original_price,
+            r.name as retailer,
+            p.product_url as url,
+            p.image_url,
+            d.size_uk,
+            d.discount_percentage,
+            d.created_at
+        FROM deals d
+        JOIN products p ON d.product_id = p.id
+        JOIN retailers r ON p.retailer_id = r.id
+        WHERE d.id = {deal_id} AND d.is_active = true;
+        """
         
-        logger.warning(f"Deal with ID {deal_id} not found")
+        try:
+            rows = self._execute_query(query)
+            if not rows:
+                logger.warning(f"Deal with ID {deal_id} not found")
+                return None
+                
+            row = rows[0]
+            parts = row.split(',')
+            if len(parts) >= 10:
+                return {
+                    "id": int(parts[0]),
+                    "title": parts[1],
+                    "price": float(parts[2]),
+                    "original_price": float(parts[3]),
+                    "retailer": parts[4],
+                    "url": parts[5],
+                    "image_url": parts[6],
+                    "size_availability": [f"UK {parts[7]}"],
+                    "discount_percentage": float(parts[8]),
+                    "created_at": parts[9]
+                }
+            
+        except Exception as e:
+            logger.error(f"Error fetching deal {deal_id}: {e}")
+        
         return None
     
     async def search_deals(self, query: str, min_discount: int = 0) -> List[Dict[str, Any]]:
         """
-        Search deals by title and filter by minimum discount.
+        Search deals by title and filter by minimum discount using database queries.
         
         Args:
             query: Search query string
@@ -105,23 +167,61 @@ class DealService:
         """
         logger.info(f"Searching deals with query='{query}', min_discount={min_discount}")
         
-        all_deals = await self.get_all_deals()
+        sql_query = f"""
+        SELECT 
+            d.id,
+            p.title,
+            d.deal_price as price,
+            d.original_price,
+            r.name as retailer,
+            p.product_url as url,
+            p.image_url,
+            d.size_uk,
+            d.discount_percentage,
+            d.created_at
+        FROM deals d
+        JOIN products p ON d.product_id = p.id
+        JOIN retailers r ON p.retailer_id = r.id
+        WHERE d.is_active = true 
+        AND LOWER(p.title) LIKE LOWER('%{query}%')
+        AND d.discount_percentage >= {min_discount}
+        ORDER BY d.discount_percentage DESC;
+        """
         
-        # Filter deals based on search criteria
-        filtered_deals = []
-        for deal in all_deals:
-            title_match = query.lower() in deal["title"].lower()
-            discount_match = deal["discount_percentage"] >= min_discount
+        try:
+            rows = self._execute_query(sql_query)
+            deals = []
             
-            if title_match and discount_match:
-                filtered_deals.append(deal)
-        
-        logger.info(f"Found {len(filtered_deals)} deals matching criteria")
-        return filtered_deals
+            for row in rows:
+                if not row:
+                    continue
+                    
+                parts = row.split('|')
+                if len(parts) >= 10:
+                    deal = {
+                        "id": int(parts[0]),
+                        "title": parts[1],
+                        "price": float(parts[2]),
+                        "original_price": float(parts[3]),
+                        "retailer": parts[4],
+                        "url": parts[5],
+                        "image_url": parts[6],
+                        "size_availability": [f"UK {parts[7]}"],
+                        "discount_percentage": float(parts[8]),
+                        "created_at": parts[9]
+                    }
+                    deals.append(deal)
+            
+            logger.info(f"Found {len(deals)} deals matching criteria")
+            return deals
+            
+        except Exception as e:
+            logger.error(f"Error searching deals: {e}")
+            return []
     
     async def get_deals_by_retailer(self, retailer: str) -> List[Dict[str, Any]]:
         """
-        Get all deals from a specific retailer.
+        Get all deals from a specific retailer using database queries.
         
         Args:
             retailer: Retailer name
@@ -131,8 +231,53 @@ class DealService:
         """
         logger.info(f"Fetching deals from retailer: {retailer}")
         
-        all_deals = await self.get_all_deals()
-        retailer_deals = [deal for deal in all_deals if deal["retailer"].lower() == retailer.lower()]
+        sql_query = f"""
+        SELECT 
+            d.id,
+            p.title,
+            d.deal_price as price,
+            d.original_price,
+            r.name as retailer,
+            p.product_url as url,
+            p.image_url,
+            d.size_uk,
+            d.discount_percentage,
+            d.created_at
+        FROM deals d
+        JOIN products p ON d.product_id = p.id
+        JOIN retailers r ON p.retailer_id = r.id
+        WHERE d.is_active = true 
+        AND LOWER(r.name) = LOWER('{retailer}')
+        ORDER BY d.discount_percentage DESC;
+        """
         
-        logger.info(f"Found {len(retailer_deals)} deals from {retailer}")
-        return retailer_deals
+        try:
+            rows = self._execute_query(sql_query)
+            deals = []
+            
+            for row in rows:
+                if not row:
+                    continue
+                    
+                parts = row.split('|')
+                if len(parts) >= 10:
+                    deal = {
+                        "id": int(parts[0]),
+                        "title": parts[1],
+                        "price": float(parts[2]),
+                        "original_price": float(parts[3]),
+                        "retailer": parts[4],
+                        "url": parts[5],
+                        "image_url": parts[6],
+                        "size_availability": [f"UK {parts[7]}"],
+                        "discount_percentage": float(parts[8]),
+                        "created_at": parts[9]
+                    }
+                    deals.append(deal)
+            
+            logger.info(f"Found {len(deals)} deals from {retailer}")
+            return deals
+            
+        except Exception as e:
+            logger.error(f"Error fetching deals from retailer {retailer}: {e}")
+            return []
