@@ -5,8 +5,11 @@
 
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-// API base URL - use environment variable or default to localhost
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// API base URL - use environment variable or default based on environment
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+    ? '/api'  // Use relative path in production (Vercel)
+    : 'http://localhost:8000'); // Use localhost in development
 
 // Create axios instance with default config
 const apiClient: AxiosInstance = axios.create({

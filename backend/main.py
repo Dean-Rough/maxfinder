@@ -84,12 +84,34 @@ async def security_headers_middleware(request: Request, call_next):
     
     return response
 
-# Configure CORS
+# Configure CORS - allow Vercel domains
+allowed_origins = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+]
+
+# Add Vercel deployment domains from environment
+vercel_url = os.getenv("VERCEL_URL")
+if vercel_url:
+    allowed_origins.extend([
+        f"https://{vercel_url}",
+        f"http://{vercel_url}",
+    ])
+
+# Allow custom domain if set
+custom_domain = os.getenv("CUSTOM_DOMAIN")
+if custom_domain:
+    allowed_origins.append(f"https://{custom_domain}")
+
+# In production, allow all Vercel preview deployments
+if os.getenv("VERCEL"):
+    allowed_origins.append("https://*.vercel.app")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "https://your-domain.com"],
+    allow_origins=allowed_origins if not os.getenv("VERCEL") else ["*"],  # Allow all in Vercel for simplicity
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
