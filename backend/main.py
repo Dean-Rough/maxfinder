@@ -16,7 +16,17 @@ load_dotenv()
 async def lifespan(app: FastAPI):
     # Startup
     setup_logging()
-    print("🚀 Air Max 1 Finder API Started")
+    print("🚀 Air Max 1 Finder API Starting...")
+
+    # Initialize database
+    from backend.database.connection import init_db
+    try:
+        init_db()
+        print("✅ Database initialized successfully")
+    except Exception as e:
+        print(f"❌ Database initialization failed: {e}")
+
+    print("🚀 Air Max 1 Finder API Ready")
     yield
     # Shutdown
     print("🛑 Air Max 1 Finder API Shutdown")

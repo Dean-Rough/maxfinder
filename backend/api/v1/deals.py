@@ -2,14 +2,19 @@ from fastapi import APIRouter, HTTPException, Query, Depends
 from typing import List, Optional
 from datetime import datetime, timedelta
 from pydantic import BaseModel, validator, Field
+from sqlalchemy.orm import Session
 import logging
 import re
 
 from backend.services.deal_service import DealService
+from backend.database.connection import get_db
 
 router = APIRouter()
-deal_service = DealService()
 logger = logging.getLogger(__name__)
+
+def get_deal_service(db: Session = Depends(get_db)) -> DealService:
+    """Dependency injection for DealService"""
+    return DealService(db)
 
 class DealFilters(BaseModel):
     min_discount: int = Field(default=30, ge=0, le=90, description="Minimum discount percentage")
@@ -44,7 +49,8 @@ async def get_deals(
     retailer: Optional[str] = Query(None, max_length=100, description="Retailer name"),
     in_stock: bool = Query(True, description="Only show in-stock items"),
     limit: int = Query(50, ge=1, le=100, description="Number of results to return"),
-    offset: int = Query(0, ge=0, description="Number of results to skip")
+    offset: int = Query(0, ge=0, description="Number of results to skip"),
+    deal_service: DealService = Depends(get_deal_service)
 ):
     """Get filtered Air Max 1 deals with comprehensive validation"""
     logger.info(f"Getting deals with filters: min_discount={min_discount}, max_discount={max_discount}, retailer={retailer}")
@@ -119,7 +125,10 @@ async def get_deals(
         raise HTTPException(status_code=500, detail="Failed to fetch deals")
 
 @router.get("/{deal_id}")
-async def get_deal(deal_id: int = Depends(validate_deal_id)):
+async def get_deal(
+    deal_id: int = Depends(validate_deal_id),
+    deal_service: DealService = Depends(get_deal_service)
+):
     """Get specific deal details with validation"""
     logger.info(f"Getting deal with ID: {deal_id}")
     
@@ -150,7 +159,7 @@ async def get_deal(deal_id: int = Depends(validate_deal_id)):
         raise HTTPException(status_code=500, detail="Failed to fetch deal")
 
 @router.get("/stats/summary")
-async def get_deals_summary():
+async def get_deals_summary(deal_service: DealService = Depends(get_deal_service)):
     """Get deals summary statistics"""
     logger.info("Getting deals summary statistics")
     

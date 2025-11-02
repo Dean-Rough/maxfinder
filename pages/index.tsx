@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import Layout from '../components/layout/Layout'
 import DealCard from '../components/deals/DealCard'
+import { dealsAPI, type Deal } from '../lib/api'
 
-interface Deal {
+interface DealDisplay {
   id: string
   title: string
   retailer: string
@@ -16,8 +17,9 @@ interface Deal {
 }
 
 export default function Home() {
-  const [deals, setDeals] = useState<Deal[]>([])
+  const [deals, setDeals] = useState<DealDisplay[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState({
     minDiscount: 30,
     size: '',
@@ -32,58 +34,36 @@ export default function Home() {
   const fetchDeals = async () => {
     try {
       setLoading(true)
-      // Demo deals for now - will be replaced with real API
-      const demoDeals: Deal[] = [
-        {
-          id: '1',
-          title: 'Nike Air Max 1 \'87 White/University Red',
-          retailer: 'Size?',
-          originalPrice: 109.99,
-          currentPrice: 76.99,
-          discount: 30,
-          imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300&h=300&fit=crop',
-          productUrl: '#',
-          size: '8.5',
-          inStock: true
-        },
-        {
-          id: '2', 
-          title: 'Nike Air Max 1 Essential Black/White',
-          retailer: 'JD Sports',
-          originalPrice: 94.99,
-          currentPrice: 56.99,
-          discount: 40,
-          imageUrl: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=300&h=300&fit=crop',
-          productUrl: '#',
-          size: '9',
-          inStock: true
-        },
-        {
-          id: '3',
-          title: 'Nike Air Max 1 Premium Grey/Orange',
-          retailer: 'End Clothing',
-          originalPrice: 124.99,
-          currentPrice: 74.99,
-          discount: 40,
-          imageUrl: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=300&h=300&fit=crop',
-          productUrl: '#',
-          size: '8',
-          inStock: false
-        }
-      ]
-      
-      // Filter demo deals based on current filters
-      let filteredDeals = demoDeals.filter(deal => {
-        if (deal.discount < filter.minDiscount) return false
-        if (filter.size && deal.size !== filter.size) return false
-        if (filter.retailer && !deal.retailer.toLowerCase().includes(filter.retailer)) return false
-        if (filter.inStock && !deal.inStock) return false
-        return true
+      setError(null)
+
+      // Call real API
+      const response = await dealsAPI.getDeals({
+        min_discount: filter.minDiscount,
+        size_uk: filter.size || undefined,
+        retailer: filter.retailer || undefined,
+        in_stock: filter.inStock,
+        limit: 100,
+        offset: 0
       })
-      
-      setDeals(filteredDeals)
-    } catch (error) {
+
+      // Convert API response to display format
+      const displayDeals: DealDisplay[] = response.deals.map(deal => ({
+        id: deal.id.toString(),
+        title: deal.title,
+        retailer: deal.retailer,
+        originalPrice: deal.originalPrice,
+        currentPrice: deal.currentPrice,
+        discount: deal.discount,
+        imageUrl: deal.imageUrl,
+        productUrl: deal.productUrl,
+        size: deal.size,
+        inStock: deal.inStock
+      }))
+
+      setDeals(displayDeals)
+    } catch (error: any) {
       console.error('Failed to fetch deals:', error)
+      setError(error.response?.data?.detail || 'Failed to load deals. Please try again later.')
     } finally {
       setLoading(false)
     }
@@ -178,10 +158,19 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-6">
+          <strong className="font-bold">Error: </strong>
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* Deals Grid */}
       {loading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-nike-orange"></div>
+        <div className="flex flex-col justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-nike-orange mb-4"></div>
+          <p className="text-nike-gray">Loading deals from database...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -190,14 +179,17 @@ export default function Home() {
           ))}
         </div>
       )}
-      
-      {!loading && deals.length === 0 && (
+
+      {!loading && !error && deals.length === 0 && (
         <div className="text-center py-16">
           <h3 className="text-2xl font-bold text-nike-gray mb-4">
             No deals found
           </h3>
-          <p className="text-nike-gray">
+          <p className="text-nike-gray mb-4">
             Try adjusting your filters or check back later for new deals.
+          </p>
+          <p className="text-sm text-nike-gray">
+            Make sure the backend API is running at http://localhost:8000
           </p>
         </div>
       )}
